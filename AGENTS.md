@@ -56,6 +56,62 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
+### Common commands
+
+#### Server
+
+- `mix phx.server` - Start the Phoenix server
+- `iex -S mix phx.server` - Start the server with interactive Elixir shell
+
+#### Testing
+
+- `mix test` - Run all tests
+- `mix test test/path/to/test.exs` - Run a specific test file
+- `mix test test/path/to/test.exs:42` - Run a specific test at line 42
+- `mix test --failed` - Re-run only previously failed tests
+- `mix test --cover` - Run tests with coverage report
+
+#### Check / Linter / Formatter
+
+- `mix format` - Format all Elixir files
+- `mix format --check-formatted` - Check if files are formatted (CI-friendly)
+- `mix credo` - Run static code analysis (if credo is installed)
+- `mix compile --warnings-as-errors` - Compile with strict warnings
+- `mix precommit` - Run all pre-commit checks (project alias)
+
+#### Database
+
+- `mix ecto.create` - Create the database
+- `mix ecto.migrate` - Run pending migrations
+- `mix ecto.rollback` - Rollback the last migration
+- `mix ecto.reset` - Drop, create, and migrate the database
+- `mix ecto.setup` - Create, migrate, and seed the database
+- `mix ecto.gen.migration <name>` - Generate a new migration
+
+### Environment variables
+
+#### Core Phoenix
+
+- `MIX_ENV` - Elixir/Mix environment (`dev`, `test`, `prod`). Defaults to `dev`
+- `PORT` - HTTP port for the server. Defaults to `4000`
+- `PHX_HOST` - Hostname for URL generation (e.g., `example.com`). Required in production
+- `PHX_SERVER` - Set to `true` to start the server when running releases
+
+#### Security
+
+- `SECRET_KEY_BASE` - Secret key for signing/encryption (min 64 bytes). Generate with `mix phx.gen.secret`. **Required in production**
+
+#### Database
+
+- `DATABASE_URL` - Full database connection URL (e.g., `ecto://USER:PASS@HOST/DATABASE`). Typically used in production
+- `POOL_SIZE` - Database connection pool size. Defaults to `10`
+
+#### Optional / Development
+
+- `PHX_ECTO_RESET` - Set to `true` to allow `mix ecto.reset` in production (dangerous)
+- `RELEASE_NODE` - Node name for distributed Erlang in releases
+- `RELEASE_COOKIE` - Cookie for distributed Erlang in releases
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
