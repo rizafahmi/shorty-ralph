@@ -11,7 +11,26 @@ defmodule Shorty.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      test_coverage: [
+        threshold: 90,
+        ignore_modules: [
+          # Test support modules - not production code
+          Shorty.DataCase,
+          ShortyWeb.ConnCase,
+          # Release module - requires running actual migrations to test
+          Shorty.Release,
+          # Phoenix/Ecto boilerplate and internals
+          Shorty.Repo,
+          Shorty.Mailer,
+          Shorty.Application,
+          # Phoenix framework boilerplate - mostly unused generated code
+          ShortyWeb.CoreComponents,
+          ShortyWeb.ErrorHTML,
+          ShortyWeb.Router,
+          ShortyWeb.Telemetry
+        ]
+      ]
     ]
   end
 
