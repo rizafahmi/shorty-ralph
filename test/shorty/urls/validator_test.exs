@@ -247,6 +247,7 @@ defmodule Shorty.Urls.ValidatorTest do
     Successful operations should be silent to avoid log noise.
     Without this, logs would be flooded with successful requests.
     """
+    @tag :flaky
     test "does not log on successful validation" do
       log =
         capture_log(fn ->

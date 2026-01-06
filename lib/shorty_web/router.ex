@@ -14,17 +14,27 @@ defmodule ShortyWeb.Router do
     plug :accepts, ["json"]
   end
 
-  scope "/", ShortyWeb do
-    pipe_through :browser
+  # Health check endpoints for container orchestration
+  # Must be defined before the catch-all /:slug route
+  scope "/health", ShortyWeb do
+    pipe_through :api
 
-    live "/", HomeLive
-    get "/:slug", RedirectController, :show
+    get "/", HealthController, :index
+    get "/ready", HealthController, :ready
   end
 
   scope "/api", ShortyWeb.Api do
     pipe_through :api
 
     get "/urls/:slug", UrlController, :show
+  end
+
+  # Browser routes - /:slug must come last as it's a catch-all
+  scope "/", ShortyWeb do
+    pipe_through :browser
+
+    live "/", HomeLive
+    get "/:slug", RedirectController, :show
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development

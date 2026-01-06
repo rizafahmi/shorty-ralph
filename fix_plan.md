@@ -43,6 +43,8 @@
 - [x] Create Dockerfile for Phoenix + PostgreSQL
 - [x] Create Podman Compose file to run both containers on localhost
 - [x] Configure environment variables for DB connection
+- [x] Add health check endpoints for container orchestration (GET /health, GET /health/ready)
+- [x] Fix Dockerfile to install curl in runner stage for healthcheck
 - [ ] Test local deployment: LiveView page, redirects, analytics
 - [ ] Verify DB persistence across container restarts
 

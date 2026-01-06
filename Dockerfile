@@ -63,10 +63,12 @@ FROM docker.io/debian:bookworm-slim AS runner
 # - libssl3: Required for HTTPS connections
 # - libncurses6: Required for Erlang runtime
 # - locales: Proper UTF-8 support
+# - curl: Required for container health checks
 RUN apt-get update -y && apt-get install -y \
     libssl3 \
     libncurses6 \
     locales \
+    curl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Set locale to UTF-8
@@ -94,8 +96,9 @@ ENV PORT=4000
 EXPOSE 4000
 
 # Health check for container orchestration
+# Uses dedicated /health endpoint for lightweight liveness checks
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:4000/ || exit 1
+    CMD curl -f http://localhost:4000/health || exit 1
 
 # Start the Phoenix server
 CMD ["bin/shorty", "start"]
