@@ -2,7 +2,7 @@
 
 ## Language
 
-Elixir 1.19
+Elixir 1.18.4
 
 ## Framework
 
