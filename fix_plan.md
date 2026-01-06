@@ -51,5 +51,5 @@
 - [x] Write end-to-end tests: create → redirect → analytics increment
 - [ ] Ensure >=90% test coverage
 - [ ] Add logging throughout
-- [ ] Update README with usage instructions and project overview
+- [x] Update README with usage instructions and project overview
 - [ ] Manual testing: create short URL, redirect, check analytics
