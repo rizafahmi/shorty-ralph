@@ -9,7 +9,7 @@
 - [ ] Verify WAL mode and single-node setup
 
 ## Phase 2: URL Logic
-- [ ] Implement URL validation module:
+- [x] Implement URL validation module:
       - Syntax check
       - DNS resolution
       - HTTP response verification

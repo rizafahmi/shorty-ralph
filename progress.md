@@ -38,3 +38,37 @@ Completed the foundational database layer for the URL shortener:
 **Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
 
 **Next Steps:** Implement Phase 2 (URL validation, slug generation, canonicalization)
+
+### Phase 2: URL Validation Module - COMPLETE
+
+Implemented the URL validation module (`Shorty.Urls.Validator`):
+
+**Implemented:**
+- Three-stage validation pipeline:
+  1. **Syntax check** - Validates URL structure, scheme (http/https only), and host presence
+  2. **DNS resolution** - Uses `:inet.gethostbyname/1` to verify domain exists
+  3. **HTTP response verification** - Uses Req to confirm URL responds with 200-399 status
+
+- Error handling with human-readable messages for each failure mode:
+  - `:invalid_syntax`, `:missing_scheme`, `:missing_host`, `:invalid_scheme`
+  - `:dns_failed`, `:http_failed`, `:unreachable`
+
+- Helper functions for partial validation:
+  - `validate_syntax/1` - Quick syntax check without network calls
+  - `validate_dns/1` - DNS resolution only
+  - `validate_http/1` - HTTP response check only
+  - `error_message/1` - Human-readable error messages for UI
+
+- Comprehensive test suite (24 tests):
+  - Syntax validation for valid/invalid URLs
+  - DNS resolution for resolvable/unresolvable hosts
+  - HTTP response validation for various status codes
+  - Full pipeline integration tests
+  - Error message formatting tests
+
+**Test Results:** All 39 tests passing (15 existing + 24 new)
+**Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
+
+**Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue, not related to this implementation.
+
+**Next Steps:** Implement deterministic slug generation (hash + base62 encoding)
