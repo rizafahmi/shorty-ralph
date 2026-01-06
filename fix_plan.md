@@ -13,7 +13,7 @@
       - Syntax check
       - DNS resolution
       - HTTP response verification
-- [ ] Implement deterministic slug generation (hash + base62 encoding)
+- [x] Implement deterministic slug generation (hash + base62 encoding)
 - [ ] Handle collisions deterministically
 - [ ] Implement canonicalization: same long URL → same short slug
 - [ ] Write unit tests for validation and slug generation

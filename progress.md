@@ -72,3 +72,33 @@ Implemented the URL validation module (`Shorty.Urls.Validator`):
 **Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue, not related to this implementation.
 
 **Next Steps:** Implement deterministic slug generation (hash + base62 encoding)
+
+### Phase 2: Slug Generation - COMPLETE
+
+Implemented the deterministic slug generator (`Shorty.Urls.SlugGenerator`):
+
+**Implemented:**
+- SHA-256 hashing of long URLs for deterministic slug generation
+- Base62 encoding (0-9, A-Z, a-z) for URL-safe, readable slugs
+- 8-character slug length (~47 bits of entropy, 62^8 possibilities)
+- Collision resolution via deterministic salt parameter
+- Same URL always produces the same slug (canonicalization requirement)
+
+**API:**
+- `generate/1` - Generate slug from URL
+- `generate/2` - Generate slug with salt option for collision resolution
+- `base62_encode/1` - Convert integer to base62 string (exposed for testing)
+
+**Comprehensive test suite (10 tests):**
+- Deterministic: same URL → same slug
+- Different URLs → different slugs
+- Slug length between 8-10 characters
+- Base62 character set validation
+- Salted collision resolution produces different slugs
+- Salted generation is still deterministic
+- Base62 encoding correctness
+
+**Test Results:** All 49 tests passing
+**Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
+
+**Next Steps:** Handle collisions deterministically, implement canonicalization
