@@ -19,12 +19,12 @@
 - [ ] Write unit tests for validation and slug generation
 
 ## Phase 3: Redirect Handling & Minimal Routes
-- [ ] Implement `GET /:short_slug` route to redirect to long URL
-- [ ] Increment `click_count` and update `last_clicked_at` in `analytics`
-- [ ] Add error handling for missing or invalid slugs
+- [x] Implement `GET /:short_slug` route to redirect to long URL
+- [x] Increment `click_count` and update `last_clicked_at` in `analytics`
+- [x] Add error handling for missing or invalid slugs
 - [ ] (Optional) Minimal JSON endpoints for future automation:
       - GET /api/urls/:short_slug → returns long_url + stats
-- [ ] Write integration tests for redirect and optional endpoints
+- [x] Write integration tests for redirect and optional endpoints
 
 ## Phase 4: Frontend (LiveView + Tailwind)
 - [ ] Implement main page with input field, submit button, and result display

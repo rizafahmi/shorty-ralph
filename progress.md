@@ -142,3 +142,33 @@ Implemented deterministic collision handling via the `Shorty.Urls` context modul
 **Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
 
 **Next Steps:** Implement canonicalization (same long URL → same short slug) - NOTE: This is now effectively complete via the `create_short_url/1` function which returns existing URLs for duplicate long_urls.
+
+### Phase 3: Redirect Handling - COMPLETE
+
+Implemented the redirect controller (`ShortyWeb.RedirectController`):
+
+**Implemented:**
+- Created `GET /:slug` route in the router to handle short URL redirects
+- Created `ShortyWeb.RedirectController` with `show/2` action:
+  - Looks up URL by slug using `Shorty.Urls.get_by_slug/1`
+  - Records click analytics using `Shorty.Urls.record_click/1`
+  - Issues HTTP 302 (Found) redirect to the original long URL
+  - Returns 404 Not Found for non-existent slugs
+
+**Design Decisions:**
+- Uses 302 (Found) instead of 301 (Permanent) redirect because:
+  - 301s are cached aggressively by browsers
+  - Would bypass click counting since browser wouldn't contact server
+  - 302 ensures every click is tracked for accurate analytics
+
+**Comprehensive test suite (5 tests):**
+- Redirects to long URL when slug exists (302 status + correct Location header)
+- Returns 404 when slug does not exist
+- Increments click count on redirect
+- Updates last_clicked_at timestamp on redirect
+- Creates analytics record on first click
+
+**Test Results:** All 67 tests passing
+**Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
+
+**Next Steps:** Implement Phase 4 (LiveView frontend with input, submit, result display)
