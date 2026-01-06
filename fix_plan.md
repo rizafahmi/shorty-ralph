@@ -1,11 +1,11 @@
 # Implementation Plan (Updated)
 
 ## Phase 1: Database Layer
-- [ ] Implement `urls` table schema with unique constraints
-- [ ] Implement `analytics` table schema
-- [ ] Add database migration scripts (Ecto migrations)
-- [ ] Write unit tests for DB operations (insert, fetch, update analytics)
-- [ ] Implement indexing on `short_slug` for fast redirect lookups
+- [x] Implement `urls` table schema with unique constraints
+- [x] Implement `analytics` table schema
+- [x] Add database migration scripts (Ecto migrations)
+- [x] Write unit tests for DB operations (insert, fetch, update analytics)
+- [x] Implement indexing on `short_slug` for fast redirect lookups
 - [ ] Verify WAL mode and single-node setup
 
 ## Phase 2: URL Logic
