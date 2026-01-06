@@ -301,3 +301,60 @@ Implemented ETS-based rate limiting to protect against spam and abuse:
 **Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue, not related to this implementation.
 
 **Next Steps:** Implement Phase 5 logging or Phase 6 (Local Deployment with Podman/Docker Compose)
+
+### Phase 6: Local Deployment with Podman/Docker Compose - PARTIAL
+
+Implemented Docker/Podman deployment infrastructure:
+
+**Implemented:**
+- Created multi-stage `Dockerfile` for Phoenix application:
+  - Stage 1 (builder): Compiles Elixir release with all dependencies
+  - Stage 2 (runner): Minimal Debian bookworm-slim runtime image
+  - Proper locale configuration for UTF-8 support
+  - Non-root user for security
+  - Health check endpoint for container orchestration
+  - Uses `hexpm/elixir:1.18.4-erlang-27.3.4-debian-bookworm` base image
+
+- Updated `podman-compose.yml` with full deployment setup:
+  - PostgreSQL 16 service with health checks and persistent volume
+  - Phoenix app service with proper dependencies on postgres
+  - Network configuration for inter-container communication
+  - Environment variables for DATABASE_URL, SECRET_KEY_BASE, PHX_HOST
+  - Restart policy (unless-stopped) for reliability
+  - Health checks for both services
+
+- Created `.dockerignore` for efficient builds:
+  - Excludes build artifacts (_build, deps, cover)
+  - Excludes development files (.elixir_ls, .vscode)
+  - Excludes test and documentation files
+  - Prevents leaking sensitive data into images
+
+**Design Decisions:**
+- Multi-stage build reduces final image size significantly
+- Uses official hexpm Elixir image for consistent builds
+- PostgreSQL hostname is "postgres" (Docker network DNS)
+- DATABASE_URL uses ecto:// scheme as expected by runtime.exs
+- Health checks ensure proper startup ordering
+
+**Deployment Instructions:**
+```bash
+# First-time setup
+podman-compose up -d postgres                    # Start DB first
+podman-compose run --rm app bin/shorty eval "Shorty.Release.migrate"  # Run migrations
+podman-compose up -d                             # Start all services
+
+# Regular usage
+podman-compose up -d          # Start all services
+podman-compose logs -f        # Follow logs
+podman-compose down           # Stop all services
+podman-compose down -v        # Stop and remove volumes
+```
+
+**Test Results:** All 92 tests passing (no regressions)
+**Code Quality:** Credo ✓, Compiled ✓, Formatted ✓
+
+**Remaining Phase 6 Items:**
+- [ ] Test local deployment: LiveView page, redirects, analytics
+- [ ] Verify DB persistence across container restarts
+
+**Next Steps:** Test local deployment or continue with Phase 7 (Testing & Polish)

@@ -1,0 +1,59 @@
+# .dockerignore for Shorty URL Shortener
+#
+# Excludes files from the Docker build context to:
+# 1. Speed up builds by reducing context size
+# 2. Prevent leaking sensitive data into images
+# 3. Avoid including development/test artifacts
+
+# Git
+.git
+.gitignore
+
+# Build artifacts
+_build
+deps
+cover
+erl_crash.dump
+
+# Node modules (if any)
+assets/node_modules
+
+# Test artifacts
+*.coverdata
+
+# IDE and editor files
+.elixir_ls
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Documentation
+docs
+*.md
+!README.md
+
+# Local environment files
+.env
+.env.local
+.env*.local
+
+# Podman/Docker files (not needed in context)
+Dockerfile*
+docker-compose*
+podman-compose*
+.dockerignore
+
+# Specs and plans (development docs)
+specs
+fix_plan.md
+progress.md
+PROMPT.md
+
+# Fish/shell scripts
+*.fish
+
+# Temporary files
+tmp
+.tmp

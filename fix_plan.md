@@ -40,9 +40,9 @@
 - [ ] Monitor potential abuse scenarios manually in v1
 
 ## Phase 6: Local Deployment with Podman/Docker Compose
-- [ ] Create Dockerfile for Phoenix + PostgreSQL
-- [ ] Create Podman Compose file to run both containers on localhost
-- [ ] Configure environment variables for DB connection
+- [x] Create Dockerfile for Phoenix + PostgreSQL
+- [x] Create Podman Compose file to run both containers on localhost
+- [x] Configure environment variables for DB connection
 - [ ] Test local deployment: LiveView page, redirects, analytics
 - [ ] Verify DB persistence across container restarts
 

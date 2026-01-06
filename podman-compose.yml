@@ -1,13 +1,30 @@
+# Podman Compose configuration for Shorty URL Shortener
+#
+# This file defines the complete local deployment setup with:
+# - PostgreSQL database with persistent storage
+# - Phoenix application server
+#
+# Usage:
+#   podman-compose up -d          # Start all services
+#   podman-compose logs -f        # Follow logs
+#   podman-compose down           # Stop all services
+#   podman-compose down -v        # Stop and remove volumes
+#
+# First-time setup:
+#   podman-compose up -d postgres         # Start DB first
+#   podman-compose run --rm app mix ecto.setup  # Create and migrate DB
+#   podman-compose up -d                  # Start all services
+
 version: "3.8"
 
 services:
   postgres:
-    image: docker.io/library/postgres:18-alpine
+    image: docker.io/library/postgres:16-alpine
     container_name: shorty_pg
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: shorty_dev
+      POSTGRES_DB: shorty_prod
     ports:
       - "5432:5432"
     volumes:
@@ -17,6 +34,43 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - shorty_network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shorty_app
+    environment:
+      # Database connection (uses internal Docker network hostname)
+      DATABASE_URL: ecto://postgres:postgres@postgres/shorty_prod
+      # Pool size for database connections
+      POOL_SIZE: "10"
+      # Phoenix server configuration
+      PHX_HOST: localhost
+      PORT: "4000"
+      PHX_SERVER: "true"
+      # Secret key base (generate new one for production: mix phx.gen.secret)
+      SECRET_KEY_BASE: "CHANGEME_generate_with_mix_phx_gen_secret_for_production_use_at_least_64_bytes_of_random_data"
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - shorty_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+networks:
+  shorty_network:
+    driver: bridge
 
 volumes:
   postgres_data:
