@@ -48,7 +48,7 @@
 
 ## Phase 7: Testing & Polish
 - [ ] Write unit tests for all modules (URL logic, DB operations, analytics)
-- [ ] Write end-to-end tests: create → redirect → analytics increment
+- [x] Write end-to-end tests: create → redirect → analytics increment
 - [ ] Ensure >=90% test coverage
 - [ ] Add logging throughout
 - [ ] Update README with usage instructions and project overview

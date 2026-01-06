@@ -399,3 +399,38 @@ URL validation attempted with non-string input: type=nil
 **Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue, not related to this implementation.
 
 **Next Steps:** Continue with Phase 7 (Testing & Polish) or Phase 6 deployment testing
+
+### Phase 7: End-to-End Tests - COMPLETE
+
+Implemented comprehensive end-to-end tests for the complete URL shortening workflow:
+
+**Implemented:**
+- Created `test/shorty_web/features/url_shortening_e2e_test.exs` with 9 comprehensive tests
+- Tests cover the complete user journey: URL creation → redirect → analytics increment
+- Validates integration between all system components:
+  - LiveView frontend (HomeLive)
+  - URL creation (Shorty.Urls context)
+  - Redirect controller (ShortyWeb.RedirectController)
+  - Analytics tracking (click count and timestamp updates)
+
+**Test Suite (9 tests):**
+1. **create short URL → redirect → analytics increment** - Complete flow validation
+2. **same long URL produces same short URL** - Canonicalization verification
+3. **multiple rapid redirects increment analytics correctly** - Atomic counter updates
+4. **non-existent slug returns 404** - Error handling verification
+5. **different long URLs produce different short slugs** - Uniqueness verification
+6. **short URL from LiveView redirects correctly** - LiveView-controller integration
+7. **analytics data matches redirect count** - Analytics accuracy verification
+8. **analytics persist after multiple operations** - Database persistence verification
+9. **last_clicked_at updates on each redirect** - Timestamp tracking verification
+
+**Design Decisions:**
+- Used `async: false` because tests share database state sequentially
+- Tests bypass network validation by creating URLs directly via `Urls.create_short_url/1`
+- Each test has comprehensive docstrings explaining what it tests and why it's important
+- Tests cover both happy paths and error cases
+
+**Test Results:** All 105 tests passing (96 existing + 9 new)
+**Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
+
+**Next Steps:** Continue with Phase 7 (unit tests, test coverage, README updates)
