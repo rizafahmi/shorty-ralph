@@ -89,7 +89,14 @@ defmodule Shorty.MixProject do
         "esbuild shorty --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: [
+        "compile --warning-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "credo",
+        "dialyzer",
+        "test"
+      ]
     ]
   end
 end
