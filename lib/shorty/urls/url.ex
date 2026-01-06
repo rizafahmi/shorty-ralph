@@ -10,6 +10,13 @@ defmodule Shorty.Urls.Url do
   use Ecto.Schema
   import Ecto.Changeset
 
+  @type t :: %__MODULE__{
+          id: integer() | nil,
+          long_url: String.t() | nil,
+          short_slug: String.t() | nil,
+          inserted_at: DateTime.t() | nil
+        }
+
   schema "urls" do
     field :long_url, :string
     field :short_slug, :string

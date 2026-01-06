@@ -102,3 +102,43 @@ Implemented the deterministic slug generator (`Shorty.Urls.SlugGenerator`):
 **Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
 
 **Next Steps:** Handle collisions deterministically, implement canonicalization
+
+### Phase 2: Collision Handling - COMPLETE
+
+Implemented deterministic collision handling via the `Shorty.Urls` context module:
+
+**Implemented:**
+- Created `Shorty.Urls` context module as the public API for URL operations
+- `create_short_url/1` - Creates or retrieves a shortened URL with collision handling
+- `get_by_slug/1` - Retrieves URL by short slug (for redirects)
+- `get_by_long_url/1` - Retrieves URL by long URL (for canonicalization checks)
+- `get_analytics/1` - Retrieves analytics for a URL
+- `record_click/1` - Atomically increments click count and updates last_clicked_at
+
+**Collision Resolution Strategy:**
+- Tries to insert URL with slug generated from `SlugGenerator.generate(url)`
+- On slug collision (different URL, same slug): retries with `salt: 1`, `salt: 2`, etc.
+- On long_url conflict (same URL exists): returns existing record (canonicalization)
+- Maximum 10 collision attempts before returning `:max_collisions_exceeded` error
+
+**Type Definitions Added:**
+- Added `@type t` to `Shorty.Urls.Url` schema for Dialyzer
+- Added `@type t` to `Shorty.Urls.Analytics` schema for Dialyzer
+
+**Comprehensive test suite (13 tests):**
+- Same long URL returns same short URL (canonicalization)
+- Generates expected slug from SlugGenerator
+- Different long URLs get different short URLs
+- Resolves slug collision with incrementing salt
+- Collision resolution is deterministic across calls
+- Handles multiple consecutive collisions
+- get_by_slug returns URL or nil
+- get_by_long_url returns URL or nil
+- record_click creates analytics on first click
+- record_click increments count on subsequent clicks
+- record_click updates last_clicked_at timestamp
+
+**Test Results:** All 62 tests passing
+**Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
+
+**Next Steps:** Implement canonicalization (same long URL → same short slug) - NOTE: This is now effectively complete via the `create_short_url/1` function which returns existing URLs for duplicate long_urls.

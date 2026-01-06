@@ -9,6 +9,13 @@ defmodule Shorty.Urls.Analytics do
   use Ecto.Schema
   import Ecto.Changeset
 
+  @type t :: %__MODULE__{
+          url_id: integer() | nil,
+          click_count: integer() | nil,
+          last_clicked_at: DateTime.t() | nil,
+          inserted_at: DateTime.t() | nil
+        }
+
   schema "analytics" do
     field :url_id, :id
     field :click_count, :integer
