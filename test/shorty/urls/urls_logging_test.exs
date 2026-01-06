@@ -124,16 +124,24 @@ defmodule Shorty.Urls.LoggingTest do
     @doc """
     Verifies that click recordings are logged to help monitor
     redirect activity. Uses debug level since clicks are high-volume.
+    Temporarily lowers log level to capture debug messages.
     """
     test "logs click recordings at debug level" do
       url = "https://example.com/click-logging-#{System.unique_integer([:positive])}"
       {:ok, created} = Urls.create_short_url(url)
+
+      # Temporarily lower log level to capture debug messages
+      original_level = Logger.level()
+      Logger.configure(level: :debug)
 
       log =
         capture_log([level: :debug], fn ->
           {:ok, analytics} = Urls.record_click(created.id)
           assert analytics.click_count == 1
         end)
+
+      # Restore original log level
+      Logger.configure(level: original_level)
 
       assert log =~ "Click recorded:"
       assert log =~ "url_id=#{created.id}"

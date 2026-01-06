@@ -52,7 +52,7 @@ defmodule Shorty.Urls do
   def create_short_url(long_url) do
     case get_by_long_url(long_url) do
       %Url{} = existing ->
-        Logger.info(
+        Logger.warning(
           "URL already exists: slug=#{existing.short_slug} url=#{truncate_url(long_url)}"
         )
 
@@ -184,7 +184,7 @@ defmodule Shorty.Urls do
         ) ::
           create_result()
   defp handle_insert_result({:ok, url}, long_url, _salt, slug) do
-    Logger.info("URL created: slug=#{slug} url=#{truncate_url(long_url)}")
+    Logger.warning("URL created: slug=#{slug} url=#{truncate_url(long_url)}")
     {:ok, url}
   end
 

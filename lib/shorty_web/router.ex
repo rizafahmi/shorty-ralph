@@ -21,10 +21,11 @@ defmodule ShortyWeb.Router do
     get "/:slug", RedirectController, :show
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", ShortyWeb do
-  #   pipe_through :api
-  # end
+  scope "/api", ShortyWeb.Api do
+    pipe_through :api
+
+    get "/urls/:slug", UrlController, :show
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:shorty, :dev_routes) do

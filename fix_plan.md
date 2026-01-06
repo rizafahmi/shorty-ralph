@@ -22,7 +22,7 @@
 - [x] Implement `GET /:short_slug` route to redirect to long URL
 - [x] Increment `click_count` and update `last_clicked_at` in `analytics`
 - [x] Add error handling for missing or invalid slugs
-- [ ] (Optional) Minimal JSON endpoints for future automation:
+- [x] (Optional) Minimal JSON endpoints for future automation:
       - GET /api/urls/:short_slug → returns long_url + stats
 - [x] Write integration tests for redirect and optional endpoints
 

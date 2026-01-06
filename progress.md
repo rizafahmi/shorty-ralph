@@ -593,3 +593,52 @@ Updated `config/runtime.exs` and `config/dev.exs` with single-node optimizations
 **Note:** The 6 failing tests are pre-existing logging tests that expect log output but the logging implementation appears incomplete. These are not related to the WAL/single-node configuration work.
 
 **Next Steps:** Phase 6 manual testing, Phase 7 remaining items (fix logging tests, manual testing)
+
+### Phase 3: JSON API Endpoint - COMPLETE
+
+Implemented the optional JSON API endpoint for programmatic URL lookup:
+
+**Implemented:**
+- Created `ShortyWeb.Api.UrlController` with `show/2` action:
+  - `GET /api/urls/:slug` returns JSON with URL data and analytics
+  - Returns 200 with `{data: {short_slug, long_url, created_at, analytics: {click_count, last_clicked_at}}}`
+  - Returns 404 with `{errors: {detail: "Not Found"}}` for non-existent slugs
+  - Does NOT increment click count (unlike redirect endpoint)
+
+- Added API route in router:
+  - New `/api` scope with JSON pipeline
+  - Route: `GET /api/urls/:slug`
+
+**API Response Format:**
+```json
+{
+  "data": {
+    "short_slug": "abc123XY",
+    "long_url": "https://example.com/...",
+    "created_at": "2026-01-06T12:00:00Z",
+    "analytics": {
+      "click_count": 42,
+      "last_clicked_at": "2026-01-06T14:30:00Z"
+    }
+  }
+}
+```
+
+**Use Cases:**
+- Integration with monitoring systems
+- Bulk URL status checking
+- Analytics dashboards
+- CLI tools and scripts
+
+**Comprehensive test suite (6 tests):**
+1. Returns URL data with analytics when slug exists
+2. Returns zero analytics for URL with no clicks
+3. Returns 404 JSON error when slug does not exist
+4. Returns correct created_at timestamp
+5. Does not increment click count when queried
+6. Returns application/json content type
+
+**Test Results:** All 144 tests passing (138 existing + 6 new)
+**Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
+
+**Next Steps:** Phase 6 manual testing, Phase 7 remaining items

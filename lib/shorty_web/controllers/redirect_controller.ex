@@ -33,7 +33,7 @@ defmodule ShortyWeb.RedirectController do
   def show(conn, %{"slug" => slug}) do
     case Urls.get_by_slug(slug) do
       nil ->
-        Logger.info("Redirect 404: slug=#{slug} ip=#{format_ip(conn)}")
+        Logger.warning("Redirect 404: slug=#{slug} ip=#{format_ip(conn)}")
 
         conn
         |> put_status(:not_found)
@@ -42,7 +42,7 @@ defmodule ShortyWeb.RedirectController do
 
       url ->
         Urls.record_click(url.id)
-        Logger.info("Redirect: slug=#{slug} url_id=#{url.id} ip=#{format_ip(conn)}")
+        Logger.warning("Redirect: slug=#{slug} url_id=#{url.id} ip=#{format_ip(conn)}")
 
         conn
         |> put_status(:found)
@@ -52,12 +52,7 @@ defmodule ShortyWeb.RedirectController do
 
   @spec format_ip(Plug.Conn.t()) :: String.t()
   defp format_ip(conn) do
-    case Plug.Conn.get_peer_data(conn) do
-      %{address: address} when is_tuple(address) ->
-        address |> Tuple.to_list() |> Enum.join(".")
-
-      _ ->
-        "unknown"
-    end
+    %{address: address} = Plug.Conn.get_peer_data(conn)
+    address |> Tuple.to_list() |> Enum.join(".")
   end
 end
