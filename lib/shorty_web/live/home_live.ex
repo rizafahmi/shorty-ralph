@@ -15,6 +15,7 @@ defmodule ShortyWeb.HomeLive do
   """
   use ShortyWeb, :live_view
 
+  alias Shorty.RateLimiter
   alias Shorty.Urls
   alias Shorty.Urls.Validator
 
@@ -25,6 +26,7 @@ defmodule ShortyWeb.HomeLive do
   @spec mount(map(), map(), Phoenix.LiveView.Socket.t()) :: {:ok, Phoenix.LiveView.Socket.t()}
   def mount(_params, _session, socket) do
     form = to_form(%{"url" => ""}, as: :shorten)
+    client_ip = get_connect_info(socket, :peer_data)[:address] || {127, 0, 0, 1}
 
     {:ok,
      socket
@@ -35,7 +37,8 @@ defmodule ShortyWeb.HomeLive do
      |> assign(:error_message, nil)
      |> assign(:analytics, nil)
      |> assign(:validation_error, nil)
-     |> assign(:url_valid, false)}
+     |> assign(:url_valid, false)
+     |> assign(:client_ip, client_ip)}
   end
 
   @doc false
@@ -169,13 +172,24 @@ defmodule ShortyWeb.HomeLive do
   @doc false
   @impl true
   def handle_event("shorten", %{"shorten" => %{"url" => url}}, socket) do
-    socket =
-      socket
-      |> assign(:state, :loading)
-      |> assign(:validation_error, nil)
+    case RateLimiter.check_rate(socket.assigns.client_ip) do
+      :ok ->
+        socket =
+          socket
+          |> assign(:state, :loading)
+          |> assign(:validation_error, nil)
 
-    send(self(), {:shorten_url, url})
-    {:noreply, socket}
+        send(self(), {:shorten_url, url})
+        {:noreply, socket}
+
+      {:error, :rate_limited} ->
+        {:noreply,
+         socket
+         |> assign(:state, :error)
+         |> assign(:error_message, "Too many requests. Please wait a moment and try again.")
+         |> assign(:short_url, nil)
+         |> assign(:analytics, nil)}
+    end
   end
 
   @doc false

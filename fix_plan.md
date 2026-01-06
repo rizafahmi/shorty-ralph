@@ -16,7 +16,7 @@
 - [x] Implement deterministic slug generation (hash + base62 encoding)
 - [x] Handle collisions deterministically
 - [x] Implement canonicalization: same long URL → same short slug
-- [ ] Write unit tests for validation and slug generation
+- [x] Write unit tests for validation and slug generation
 
 ## Phase 3: Redirect Handling & Minimal Routes
 - [x] Implement `GET /:short_slug` route to redirect to long URL
@@ -35,7 +35,7 @@
 - [x] Write integration tests for LiveView interactions
 
 ## Phase 5: Abuse & Rate Limiting
-- [ ] Implement basic rate-limiting per IP on URL creation
+- [x] Implement basic rate-limiting per IP on URL creation
 - [ ] Add logging for rejected/invalid URLs
 - [ ] Monitor potential abuse scenarios manually in v1
 

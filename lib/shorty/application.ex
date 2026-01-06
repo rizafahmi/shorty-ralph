@@ -12,8 +12,7 @@ defmodule Shorty.Application do
       Shorty.Repo,
       {DNSCluster, query: Application.get_env(:shorty, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Shorty.PubSub},
-      # Start a worker by calling: Shorty.Worker.start_link(arg)
-      # {Shorty.Worker, arg},
+      Shorty.RateLimiter,
       # Start to serve requests, typically the last entry
       ShortyWeb.Endpoint
     ]

@@ -250,3 +250,54 @@ Implemented real-time syntax validation feedback as the user types:
 **Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
 
 **Next Steps:** Implement Phase 5 (Rate Limiting) or Phase 6 (Local Deployment)
+
+### Phase 5: Rate Limiting - COMPLETE
+
+Implemented ETS-based rate limiting to protect against spam and abuse:
+
+**Implemented:**
+- Created `Shorty.RateLimiter` GenServer module:
+  - ETS table for O(1) lookups and atomic counter updates
+  - Sliding window approach with automatic cleanup via periodic sweeps
+  - Configurable limits via application config (`rate_limit_max_requests`, `rate_limit_window_seconds`)
+  - Default: 60 requests per 60 seconds per IP address
+  - Support for both string and tuple IP address formats (IPv4 and IPv6)
+
+- Integrated rate limiting into `ShortyWeb.HomeLive`:
+  - Extracts client IP from socket connection info on mount
+  - Checks rate limit before processing URL shortening requests
+  - Returns user-friendly error message when rate limited
+  - Rate limiting only applies to URL creation, not validation or page loads
+
+- Added to supervision tree in `Shorty.Application`
+
+**API:**
+- `check_rate/1` - Check if request should be allowed, atomically increments counter
+- `get_count/1` - Get current request count for an IP
+- `reset/1` - Clear rate limit for a specific IP (admin use)
+- `reset_all/0` - Clear all rate limits (testing use)
+
+**Configuration (via application env):**
+- `:rate_limit_max_requests` - Maximum requests per window (default: 60)
+- `:rate_limit_window_seconds` - Window duration in seconds (default: 60)
+
+**Comprehensive test suite (12 tests):**
+- Allows first request from an IP
+- Allows multiple requests within the limit
+- Blocks requests when limit is exceeded
+- Tracks different IPs independently
+- Handles tuple IP address format (IPv4)
+- Handles tuple IP address format (IPv6)
+- Returns current request count for an IP
+- Returns 0 for unknown IP
+- Clears the counter for a specific IP
+- Does not affect other IPs on reset
+- Clears all entries on reset_all
+- Respects rate_limit_max_requests config
+
+**Test Results:** All 92 tests passing (80 existing + 12 new)
+**Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
+
+**Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue, not related to this implementation.
+
+**Next Steps:** Implement Phase 5 logging or Phase 6 (Local Deployment with Podman/Docker Compose)
