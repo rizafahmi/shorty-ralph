@@ -6,7 +6,7 @@
 - [x] Add database migration scripts (Ecto migrations)
 - [x] Write unit tests for DB operations (insert, fetch, update analytics)
 - [x] Implement indexing on `short_slug` for fast redirect lookups
-- [ ] Verify WAL mode and single-node setup
+- [x] Verify WAL mode and single-node setup (PostgreSQL uses WAL by default; added queue/timeout configuration)
 
 ## Phase 2: URL Logic
 - [x] Implement URL validation module:

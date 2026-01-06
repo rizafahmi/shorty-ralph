@@ -36,7 +36,22 @@ if config_env() == :prod do
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
-    socket_options: maybe_ipv6
+    socket_options: maybe_ipv6,
+    # Single-node PostgreSQL configuration:
+    # - queue_target: Maximum time a query can wait in queue before timing out (ms)
+    # - queue_interval: How often to check queue health (ms)
+    # These settings are optimized for a single-node deployment where all
+    # connections are local and latency should be minimal.
+    queue_target: 500,
+    queue_interval: 1000,
+    # PostgreSQL uses WAL (Write-Ahead Logging) by default for durability.
+    # For single-node deployments, synchronous_commit ensures data is written
+    # to WAL before confirming the transaction (default PostgreSQL behavior).
+    # We use the default PostgreSQL settings which provide ACID guarantees.
+    parameters: [
+      # Enforce statement timeout to prevent runaway queries (30 seconds)
+      statement_timeout: "30000"
+    ]
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you

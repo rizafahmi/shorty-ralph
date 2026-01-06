@@ -11,7 +11,15 @@ defmodule Shorty.Urls do
   - Same URL always produces the same slug (canonicalization)
   - Different URLs that collide get deterministic alternate slugs
   - The process is reproducible across restarts
+
+  All operations are logged to aid in debugging and monitoring:
+  - URL creation (new vs existing)
+  - Slug collisions and resolution
+  - Max collision errors
+  - Redirect clicks
   """
+
+  require Logger
 
   import Ecto.Query
 
@@ -43,8 +51,15 @@ defmodule Shorty.Urls do
   @spec create_short_url(String.t()) :: create_result()
   def create_short_url(long_url) do
     case get_by_long_url(long_url) do
-      %Url{} = existing -> {:ok, existing}
-      nil -> insert_with_collision_handling(long_url, 0)
+      %Url{} = existing ->
+        Logger.info(
+          "URL already exists: slug=#{existing.short_slug} url=#{truncate_url(long_url)}"
+        )
+
+        {:ok, existing}
+
+      nil ->
+        insert_with_collision_handling(long_url, 0)
     end
   end
 
@@ -109,31 +124,45 @@ defmodule Shorty.Urls do
   def record_click(url_id) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-    case get_analytics(url_id) do
-      nil ->
-        %Analytics{}
-        |> Analytics.changeset(%{url_id: url_id, click_count: 1, last_clicked_at: now})
-        |> Repo.insert()
+    result =
+      case get_analytics(url_id) do
+        nil ->
+          %Analytics{}
+          |> Analytics.changeset(%{url_id: url_id, click_count: 1, last_clicked_at: now})
+          |> Repo.insert()
 
-      _analytics ->
-        {1, [updated]} =
-          from(a in Analytics,
-            where: a.url_id == ^url_id,
-            select: a
-          )
-          |> Repo.update_all(
-            inc: [click_count: 1],
-            set: [last_clicked_at: now]
-          )
+        _analytics ->
+          {1, [updated]} =
+            from(a in Analytics,
+              where: a.url_id == ^url_id,
+              select: a
+            )
+            |> Repo.update_all(
+              inc: [click_count: 1],
+              set: [last_clicked_at: now]
+            )
 
-        {:ok, updated}
+          {:ok, updated}
+      end
+
+    case result do
+      {:ok, analytics} ->
+        Logger.debug("Click recorded: url_id=#{url_id} count=#{analytics.click_count}")
+        result
+
+      _ ->
+        result
     end
   end
 
   # Private Functions
 
   @spec insert_with_collision_handling(String.t(), non_neg_integer()) :: create_result()
-  defp insert_with_collision_handling(_long_url, salt) when salt >= @max_collision_attempts do
+  defp insert_with_collision_handling(long_url, salt) when salt >= @max_collision_attempts do
+    Logger.warning(
+      "Max collisions exceeded: attempts=#{@max_collision_attempts} url=#{truncate_url(long_url)}"
+    )
+
     {:error, :max_collisions_exceeded}
   end
 
@@ -144,26 +173,35 @@ defmodule Shorty.Urls do
     %Url{}
     |> Url.changeset(attrs)
     |> Repo.insert()
-    |> handle_insert_result(long_url, salt)
+    |> handle_insert_result(long_url, salt, slug)
   end
 
   @spec handle_insert_result(
           {:ok, Url.t()} | {:error, Ecto.Changeset.t()},
           String.t(),
-          non_neg_integer()
+          non_neg_integer(),
+          String.t()
         ) ::
           create_result()
-  defp handle_insert_result({:ok, url}, _long_url, _salt), do: {:ok, url}
+  defp handle_insert_result({:ok, url}, long_url, _salt, slug) do
+    Logger.info("URL created: slug=#{slug} url=#{truncate_url(long_url)}")
+    {:ok, url}
+  end
 
-  defp handle_insert_result({:error, changeset}, long_url, salt) do
+  defp handle_insert_result({:error, changeset}, long_url, salt, slug) do
     cond do
       has_constraint_error?(changeset, :long_url) ->
         handle_long_url_conflict(long_url, changeset)
 
       has_constraint_error?(changeset, :short_slug) ->
+        Logger.debug("Slug collision: slug=#{slug} salt=#{salt} url=#{truncate_url(long_url)}")
         insert_with_collision_handling(long_url, salt + 1)
 
       true ->
+        Logger.warning(
+          "URL insert failed: errors=#{inspect(changeset.errors)} url=#{truncate_url(long_url)}"
+        )
+
         {:error, changeset}
     end
   end
@@ -181,4 +219,11 @@ defmodule Shorty.Urls do
     Keyword.has_key?(changeset.errors, field) and
       match?({_, [constraint: :unique, constraint_name: _]}, changeset.errors[field])
   end
+
+  @spec truncate_url(String.t()) :: String.t()
+  defp truncate_url(url) when byte_size(url) > 200 do
+    String.slice(url, 0, 200) <> "...[truncated]"
+  end
+
+  defp truncate_url(url), do: url
 end

@@ -8,7 +8,17 @@ config :shorty, Shorty.Repo,
   database: "shorty_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
-  pool_size: 10
+  pool_size: 10,
+  # Single-node PostgreSQL configuration (same as production for consistency):
+  # - queue_target: Maximum time a query can wait in queue (ms)
+  # - queue_interval: How often to check queue health (ms)
+  queue_target: 500,
+  queue_interval: 1000,
+  # PostgreSQL uses WAL (Write-Ahead Logging) by default for durability.
+  # Statement timeout prevents runaway queries during development.
+  parameters: [
+    statement_timeout: "30000"
+  ]
 
 # For development, we disable any cache and enable
 # debugging and code reloading.

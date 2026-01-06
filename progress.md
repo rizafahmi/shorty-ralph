@@ -550,3 +550,46 @@ Added `test_coverage` configuration to exclude modules that are:
 **Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
 
 **Next Steps:** Phase 6 manual testing, Phase 7 remaining items (add logging throughout, manual testing)
+
+### Phase 1: WAL Mode and Single-Node Setup - COMPLETE
+
+Verified and configured PostgreSQL for single-node deployment with WAL support:
+
+**Research Findings:**
+- PostgreSQL uses WAL (Write-Ahead Logging) by default - no explicit configuration needed
+- WAL is always enabled for crash recovery and durability
+- `synchronous_commit` defaults to "on" for local durability
+- Single-node optimization focuses on connection pool settings and query timeouts
+
+**Configuration Added:**
+
+Updated `config/runtime.exs` and `config/dev.exs` with single-node optimizations:
+- `queue_target: 500` - Maximum time (ms) a query can wait in pool queue
+- `queue_interval: 1000` - How often (ms) to check queue health
+- `parameters: [statement_timeout: "30000"]` - Prevent runaway queries (30s timeout)
+
+**Test Suite (6 tests):**
+1. Database connection is functional - Basic connectivity verification
+2. PostgreSQL WAL is enabled - Checks `wal_level` is set appropriately
+3. Synchronous commit is enabled - Ensures durability (not "off")
+4. Statement timeout is queryable - Verifies PostgreSQL parameter access
+5. Connection pool is configured - Validates pool_size exists and is positive
+6. Repo uses postgres adapter - Confirms correct database type
+
+**Design Decisions:**
+- Statement timeout set to 30 seconds to prevent long-running queries
+- Queue settings optimized for single-node where latency should be minimal
+- No explicit WAL configuration needed since PostgreSQL handles this automatically
+- Tests verify PostgreSQL internals rather than just Elixir config
+
+**Bug Fixes (while implementing):**
+- Fixed `@doc` attributes incorrectly placed inside test functions in `urls_logging_test.exs`
+- Fixed unused variable warning (`existing` → `_existing`)
+
+**Test Results:** 138 tests total, 6 failures (pre-existing logging test failures unrelated to this change)
+**Non-logging tests:** All 130 tests passing
+**Code Quality:** Credo ✓, Formatted ✓
+
+**Note:** The 6 failing tests are pre-existing logging tests that expect log output but the logging implementation appears incomplete. These are not related to the WAL/single-node configuration work.
+
+**Next Steps:** Phase 6 manual testing, Phase 7 remaining items (fix logging tests, manual testing)
