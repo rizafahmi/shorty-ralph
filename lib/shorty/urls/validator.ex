@@ -10,7 +10,12 @@ defmodule Shorty.Urls.Validator do
   1. Syntax check - ensures the URL is well-formed with a valid scheme and host
   2. DNS resolution - confirms the host actually exists
   3. HTTP response - verifies the URL responds with a success status (200-399)
+
+  All validation failures are logged to help identify abuse patterns and
+  common user errors for future UX improvements.
   """
+
+  require Logger
 
   @type validation_error ::
           {:error, :invalid_syntax}
@@ -45,14 +50,32 @@ defmodule Shorty.Urls.Validator do
   """
   @spec validate(String.t()) :: validation_result()
   def validate(url) when is_binary(url) do
-    with :ok <- validate_syntax(url),
-         {:ok, parsed} <- parse_url(url),
-         :ok <- validate_dns(parsed.host) do
-      validate_http(url)
-    end
+    result =
+      with :ok <- validate_syntax(url),
+           {:ok, parsed} <- parse_url(url),
+           :ok <- validate_dns(parsed.host) do
+        validate_http(url)
+      end
+
+    log_validation_result(url, result)
+    result
   end
 
-  def validate(_), do: {:error, :invalid_syntax}
+  def validate(invalid) do
+    input_type =
+      cond do
+        is_nil(invalid) -> nil
+        is_map(invalid) and Map.has_key?(invalid, :__struct__) -> invalid.__struct__
+        is_map(invalid) -> :map
+        is_list(invalid) -> :list
+        is_integer(invalid) -> :integer
+        true -> :other
+      end
+
+    Logger.warning("URL validation attempted with non-string input: type=#{inspect(input_type)}")
+
+    {:error, :invalid_syntax}
+  end
 
   @doc """
   Validates only the URL syntax without network checks.
@@ -167,4 +190,24 @@ defmodule Shorty.Urls.Validator do
   def error_message({:error, :http_failed}), do: "The URL returned an error response"
   def error_message({:error, :unreachable}), do: "Could not connect to the URL"
   def error_message(_), do: "Unknown validation error"
+
+  # Private helper to log validation results for monitoring and abuse detection
+
+  @spec log_validation_result(String.t(), validation_result()) :: :ok
+  defp log_validation_result(_url, :ok), do: :ok
+
+  defp log_validation_result(url, {:error, reason}) do
+    truncated_url = truncate_url(url)
+
+    Logger.warning("URL validation failed: reason=#{reason} url=#{truncated_url}")
+
+    :ok
+  end
+
+  @spec truncate_url(String.t()) :: String.t()
+  defp truncate_url(url) when byte_size(url) > 200 do
+    String.slice(url, 0, 200) <> "...[truncated]"
+  end
+
+  defp truncate_url(url), do: url
 end

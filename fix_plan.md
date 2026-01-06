@@ -36,7 +36,7 @@
 
 ## Phase 5: Abuse & Rate Limiting
 - [x] Implement basic rate-limiting per IP on URL creation
-- [ ] Add logging for rejected/invalid URLs
+- [x] Add logging for rejected/invalid URLs
 - [ ] Monitor potential abuse scenarios manually in v1
 
 ## Phase 6: Local Deployment with Podman/Docker Compose

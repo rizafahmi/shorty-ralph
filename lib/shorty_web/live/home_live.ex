@@ -12,8 +12,12 @@ defmodule ShortyWeb.HomeLive do
   Live validation provides real-time syntax feedback as the user types, using
   debouncing to avoid excessive validation calls. Full validation (including
   DNS and HTTP checks) only runs on form submission.
+
+  Rate limiting and validation errors are logged to help identify abuse patterns.
   """
   use ShortyWeb, :live_view
+
+  require Logger
 
   alias Shorty.RateLimiter
   alias Shorty.Urls
@@ -183,6 +187,10 @@ defmodule ShortyWeb.HomeLive do
         {:noreply, socket}
 
       {:error, :rate_limited} ->
+        Logger.warning(
+          "Rate limit exceeded: client_ip=#{format_ip(socket.assigns.client_ip)} url=#{truncate_url(url)}"
+        )
+
         {:noreply,
          socket
          |> assign(:state, :error)
@@ -276,4 +284,21 @@ defmodule ShortyWeb.HomeLive do
         |> assign(:url_valid, false)
     end
   end
+
+  @spec format_ip(tuple() | String.t()) :: String.t()
+  defp format_ip(ip) when is_tuple(ip) do
+    ip
+    |> Tuple.to_list()
+    |> Enum.join(".")
+  end
+
+  defp format_ip(ip) when is_binary(ip), do: ip
+  defp format_ip(_), do: "unknown"
+
+  @spec truncate_url(String.t()) :: String.t()
+  defp truncate_url(url) when byte_size(url) > 100 do
+    String.slice(url, 0, 100) <> "...[truncated]"
+  end
+
+  defp truncate_url(url), do: url
 end

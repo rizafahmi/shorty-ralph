@@ -358,3 +358,44 @@ podman-compose down -v        # Stop and remove volumes
 - [ ] Verify DB persistence across container restarts
 
 **Next Steps:** Test local deployment or continue with Phase 7 (Testing & Polish)
+
+### Phase 5: Logging for Rejected/Invalid URLs - COMPLETE
+
+Implemented comprehensive logging for URL validation failures and rate limiting events:
+
+**Implemented:**
+- Added logging to `Shorty.Urls.Validator` module:
+  - Logs all validation failures with reason and truncated URL
+  - Logs non-string input attempts with input type
+  - URLs longer than 200 chars are truncated in logs to prevent log bloat
+  - Uses `:warning` log level for visibility in production
+
+- Added logging to `ShortyWeb.HomeLive` module:
+  - Logs rate limit exceeded events with client IP and attempted URL
+  - URLs longer than 100 chars are truncated
+  - IP addresses are formatted as readable strings (both tuple and string formats)
+
+**Log Format:**
+```
+URL validation failed: reason=missing_scheme url=example.com
+Rate limit exceeded: client_ip=192.168.1.100 url=https://example.com/...
+URL validation attempted with non-string input: type=nil
+```
+
+**Design Decisions:**
+- Used `:warning` level so logs appear in test output (test config is `:warning` level)
+- Included all relevant info directly in log message (not just metadata) for compatibility with default Phoenix logger format
+- Truncated long URLs to prevent log files from growing excessively due to malicious requests
+
+**Comprehensive test suite (4 tests):**
+- Does not log on successful validation (prevents log noise)
+- Logs validation failures with URL and reason
+- Logs DNS validation failures
+- Truncates long URLs in logs
+
+**Test Results:** All 96 tests passing (92 existing + 4 new)
+**Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
+
+**Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue, not related to this implementation.
+
+**Next Steps:** Continue with Phase 7 (Testing & Polish) or Phase 6 deployment testing

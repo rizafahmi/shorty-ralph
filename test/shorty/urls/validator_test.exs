@@ -9,6 +9,8 @@ defmodule Shorty.Urls.ValidatorTest do
 
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureLog
+
   alias Shorty.Urls.Validator
 
   describe "validate_syntax/1" do
@@ -236,6 +238,70 @@ defmodule Shorty.Urls.ValidatorTest do
     """
     test "returns fallback message for unknown error" do
       assert Validator.error_message({:error, :unknown}) == "Unknown validation error"
+    end
+  end
+
+  describe "logging" do
+    @doc """
+    Tests that successful validations do not produce log output.
+    Successful operations should be silent to avoid log noise.
+    Without this, logs would be flooded with successful requests.
+    """
+    test "does not log on successful validation" do
+      log =
+        capture_log(fn ->
+          Validator.validate("https://httpbin.org/status/200")
+        end)
+
+      assert log == ""
+    end
+
+    @doc """
+    Tests that validation failures are logged with the URL and reason.
+    Logs help identify abuse patterns and common user errors.
+    Without this, operators would have no visibility into failed requests.
+    """
+    test "logs validation failures with URL and reason" do
+      log =
+        capture_log(fn ->
+          Validator.validate("not-a-valid-url")
+        end)
+
+      assert log =~ "URL validation failed"
+      assert log =~ "reason=missing_scheme"
+      assert log =~ "url=not-a-valid-url"
+    end
+
+    @doc """
+    Tests that DNS failures are logged.
+    DNS failures may indicate typos or malicious domains.
+    Without this, we couldn't track patterns in invalid domains.
+    """
+    test "logs DNS validation failures" do
+      log =
+        capture_log(fn ->
+          Validator.validate("https://this-domain-does-not-exist.invalid")
+        end)
+
+      assert log =~ "URL validation failed"
+      assert log =~ "reason=dns_failed"
+    end
+
+    @doc """
+    Tests that very long URLs are truncated in logs.
+    Prevents log bloat from extremely long malicious URLs.
+    Without this, a single bad request could consume excessive log space.
+    """
+    test "truncates long URLs in logs" do
+      long_url = "https://example.com/" <> String.duplicate("a", 300)
+
+      log =
+        capture_log(fn ->
+          Validator.validate(long_url)
+        end)
+
+      assert log =~ "truncated"
+      refute log =~ String.duplicate("a", 250)
     end
   end
 end
