@@ -50,6 +50,6 @@
 - [x] Write unit tests for all modules (URL logic, DB operations, analytics) - RateLimiter coverage improved from 68% to 91%
 - [x] Write end-to-end tests: create → redirect → analytics increment
 - [x] Ensure >=90% test coverage
-- [ ] Add logging throughout
+- [x] Add logging throughout
 - [x] Update README with usage instructions and project overview
 - [ ] Manual testing: create short URL, redirect, check analytics

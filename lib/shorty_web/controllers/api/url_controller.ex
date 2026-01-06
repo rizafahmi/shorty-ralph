@@ -11,9 +11,13 @@ defmodule ShortyWeb.Api.UrlController do
 
   Unlike the redirect endpoint which issues HTTP redirects, this API
   returns JSON data about the URL including its destination and usage stats.
+
+  All API requests are logged for monitoring and debugging.
   """
 
   use ShortyWeb, :controller
+
+  require Logger
 
   alias Shorty.Urls
 
@@ -48,6 +52,8 @@ defmodule ShortyWeb.Api.UrlController do
   def show(conn, %{"slug" => slug}) do
     case Urls.get_by_slug(slug) do
       nil ->
+        Logger.debug("API 404: slug=#{slug} ip=#{format_ip(conn)}")
+
         conn
         |> put_status(:not_found)
         |> put_view(json: ShortyWeb.ErrorJSON)
@@ -55,6 +61,7 @@ defmodule ShortyWeb.Api.UrlController do
 
       url ->
         analytics = Urls.get_analytics(url.id)
+        Logger.debug("API request: slug=#{slug} url_id=#{url.id} ip=#{format_ip(conn)}")
 
         conn
         |> put_status(:ok)
@@ -82,5 +89,11 @@ defmodule ShortyWeb.Api.UrlController do
       click_count: analytics.click_count,
       last_clicked_at: analytics.last_clicked_at
     }
+  end
+
+  @spec format_ip(Plug.Conn.t()) :: String.t()
+  defp format_ip(conn) do
+    %{address: address} = Plug.Conn.get_peer_data(conn)
+    address |> Tuple.to_list() |> Enum.join(".")
   end
 end

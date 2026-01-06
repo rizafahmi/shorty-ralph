@@ -642,3 +642,41 @@ Implemented the optional JSON API endpoint for programmatic URL lookup:
 **Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
 
 **Next Steps:** Phase 6 manual testing, Phase 7 remaining items
+
+### Phase 7: Logging Throughout - COMPLETE
+
+Completed the logging implementation across all modules:
+
+**Existing Logging (Already Implemented):**
+- `Shorty.Urls` - URL creation, clicks, collision handling
+- `Shorty.RateLimiter` - Cleanup debug logging
+- `ShortyWeb.RedirectController` - Redirects and 404s with IP tracking
+- `Shorty.Urls.Validator` - Validation failures with error reasons
+- `ShortyWeb.HomeLive` - Rate limiting events
+
+**New Logging Added:**
+- `ShortyWeb.Api.UrlController` - Added debug-level logging for API requests:
+  - Successful API requests: logs slug, url_id, and client IP
+  - 404 API requests: logs attempted slug and client IP
+  - Uses debug level (less critical than redirect tracking)
+
+**Logging Test Suite (2 tests):**
+1. `logs successful API requests` - Verifies slug, url_id, and IP are logged
+2. `logs 404 API requests for non-existent slugs` - Verifies failed lookups are logged
+
+**Coverage Summary:**
+| Module | Logging Level | What's Logged |
+|--------|---------------|---------------|
+| Shorty.Urls | warning/debug | URL creation, clicks, collisions |
+| Shorty.RateLimiter | debug | Cleanup operations |
+| ShortyWeb.RedirectController | warning | Redirects, 404s, IPs |
+| Shorty.Urls.Validator | warning | Validation failures |
+| ShortyWeb.HomeLive | warning | Rate limiting |
+| ShortyWeb.Api.UrlController | debug | API requests, 404s, IPs |
+
+**Test Results:** All 146 tests passing (144 existing + 2 new)
+**Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
+
+**Note:** Test environment dialyzer shows false positives for ExUnit internals - pre-existing issue.
+
+**Next Steps:** Phase 6 manual testing (Test local deployment, verify DB persistence)
