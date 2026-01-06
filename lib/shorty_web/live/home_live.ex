@@ -8,6 +8,10 @@ defmodule ShortyWeb.HomeLive do
 
   This is the primary user-facing interface and must be fast, responsive, and
   accessible. Error states are shown inline for immediate feedback.
+
+  Live validation provides real-time syntax feedback as the user types, using
+  debouncing to avoid excessive validation calls. Full validation (including
+  DNS and HTTP checks) only runs on form submission.
   """
   use ShortyWeb, :live_view
 
@@ -29,7 +33,9 @@ defmodule ShortyWeb.HomeLive do
      |> assign(:state, :idle)
      |> assign(:short_url, nil)
      |> assign(:error_message, nil)
-     |> assign(:analytics, nil)}
+     |> assign(:analytics, nil)
+     |> assign(:validation_error, nil)
+     |> assign(:url_valid, false)}
   end
 
   @doc false
@@ -54,9 +60,12 @@ defmodule ShortyWeb.HomeLive do
             field={@form[:url]}
             type="url"
             placeholder="https://example.com/your/long/url"
-            class="input input-bordered join-item flex-1 w-full"
+            class={input_class(@validation_error, @url_valid)}
             autocomplete="off"
             aria-label="URL to shorten"
+            aria-invalid={@validation_error != nil}
+            aria-describedby={@validation_error && "validation-hint"}
+            phx-debounce="300"
             required
           />
           <button
@@ -73,6 +82,15 @@ defmodule ShortyWeb.HomeLive do
             <% end %>
           </button>
         </div>
+        <p
+          :if={@validation_error}
+          id="validation-hint"
+          class="text-error text-sm mt-1"
+          role="alert"
+        >
+          <.icon name="hero-exclamation-triangle-mini" class="size-4 inline-block mr-1" />
+          {@validation_error}
+        </p>
       </.form>
 
       <div
@@ -134,16 +152,28 @@ defmodule ShortyWeb.HomeLive do
     """
   end
 
-  @doc false
+  @doc """
+  Handles live validation as the user types.
+
+  Only performs syntax validation (no network calls) for fast feedback.
+  Debounced via phx-debounce on the input to avoid excessive calls.
+  """
   @impl true
-  def handle_event("validate", %{"shorten" => %{"url" => _url}}, socket) do
+  @spec handle_event(String.t(), map(), Phoenix.LiveView.Socket.t()) ::
+          {:noreply, Phoenix.LiveView.Socket.t()}
+  def handle_event("validate", %{"shorten" => %{"url" => url}}, socket) do
+    socket = validate_url_syntax(socket, url)
     {:noreply, socket}
   end
 
   @doc false
   @impl true
   def handle_event("shorten", %{"shorten" => %{"url" => url}}, socket) do
-    socket = assign(socket, :state, :loading)
+    socket =
+      socket
+      |> assign(:state, :loading)
+      |> assign(:validation_error, nil)
+
     send(self(), {:shorten_url, url})
     {:noreply, socket}
   end
@@ -198,5 +228,38 @@ defmodule ShortyWeb.HomeLive do
   @spec format_timestamp(DateTime.t()) :: String.t()
   defp format_timestamp(datetime) do
     Calendar.strftime(datetime, "%b %d, %Y %H:%M")
+  end
+
+  @spec input_class(String.t() | nil, boolean()) :: String.t()
+  defp input_class(validation_error, url_valid) do
+    base = "input input-bordered join-item flex-1 w-full"
+
+    cond do
+      validation_error != nil -> base <> " input-error"
+      url_valid -> base <> " input-success"
+      true -> base
+    end
+  end
+
+  @spec validate_url_syntax(Phoenix.LiveView.Socket.t(), String.t()) ::
+          Phoenix.LiveView.Socket.t()
+  defp validate_url_syntax(socket, url) when byte_size(url) == 0 do
+    socket
+    |> assign(:validation_error, nil)
+    |> assign(:url_valid, false)
+  end
+
+  defp validate_url_syntax(socket, url) do
+    case Validator.validate_syntax(url) do
+      :ok ->
+        socket
+        |> assign(:validation_error, nil)
+        |> assign(:url_valid, true)
+
+      {:error, _reason} = error ->
+        socket
+        |> assign(:validation_error, Validator.error_message(error))
+        |> assign(:url_valid, false)
+    end
   end
 end

@@ -213,6 +213,40 @@ Implemented the main LiveView page (`ShortyWeb.HomeLive`):
 **Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
 
 **Remaining Phase 4 Items:**
-- [ ] Add live feedback for URL validation (real-time validation as user types)
+- [x] Add live feedback for URL validation (real-time validation as user types)
 
-**Next Steps:** Add live validation feedback or proceed to Phase 5 (Rate Limiting)
+**Next Steps:** Proceed to Phase 5 (Rate Limiting) or Phase 6 (Local Deployment)
+
+### Phase 4: Live URL Validation Feedback - COMPLETE
+
+Implemented real-time syntax validation feedback as the user types:
+
+**Implemented:**
+- Added `phx-debounce="300"` to URL input to avoid excessive validation calls
+- Updated `handle_event("validate", ...)` to perform syntax-only validation (no network calls)
+- Added `:validation_error` and `:url_valid` assigns to track live validation state
+- Visual feedback with Tailwind CSS:
+  - `input-success` class when URL syntax is valid
+  - `input-error` class when URL syntax is invalid
+- Inline error message below input with `validation-hint` ID
+- ARIA attributes for accessibility:
+  - `aria-invalid` when validation error exists
+  - `aria-describedby="validation-hint"` for screen reader support
+
+**Design Decisions:**
+- Syntax-only validation during typing (no DNS/HTTP checks) for instant feedback
+- Full validation (including DNS and HTTP) only on form submission
+- 300ms debounce to balance responsiveness with performance
+- Clearing input resets to neutral state (no success/error styling)
+
+**New test suite (5 tests):**
+- Shows success indicator for valid URL syntax
+- Shows error for URL without scheme while typing
+- Shows error for invalid scheme while typing
+- Clears validation state when input is emptied
+- Sets aria-invalid when there is a validation error
+
+**Test Results:** All 80 tests passing (75 existing + 5 new)
+**Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
+
+**Next Steps:** Implement Phase 5 (Rate Limiting) or Phase 6 (Local Deployment)

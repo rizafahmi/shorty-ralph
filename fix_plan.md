@@ -28,7 +28,7 @@
 
 ## Phase 4: Frontend (LiveView + Tailwind)
 - [x] Implement main page with input field, submit button, and result display
-- [ ] Add live feedback for URL validation
+- [x] Add live feedback for URL validation
 - [x] Add copy-to-clipboard functionality
 - [x] Display minimal analytics (click count, last clicked)
 - [x] Ensure responsive layout and accessibility

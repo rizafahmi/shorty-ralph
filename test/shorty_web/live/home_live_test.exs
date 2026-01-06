@@ -55,7 +55,105 @@ defmodule ShortyWeb.HomeLiveTest do
     end
   end
 
-  describe "form validation" do
+  describe "live validation feedback" do
+    @doc """
+    Tests that entering a valid URL syntax shows success styling.
+
+    This test is important because visual feedback for valid URLs helps users
+    understand their input was accepted before submitting. Without this test,
+    success indicators could be removed without detection.
+    """
+    test "shows success indicator for valid URL syntax", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/")
+
+      html =
+        view
+        |> form("#shorten-form", %{shorten: %{url: "https://example.com/path"}})
+        |> render_change()
+
+      assert html =~ "input-success"
+      refute html =~ "input-error"
+      refute html =~ "validation-hint"
+    end
+
+    @doc """
+    Tests that entering a URL without scheme shows inline validation error.
+
+    This test verifies real-time syntax validation catches missing schemes.
+    Without this test, users could submit URLs only to fail on the server.
+    """
+    test "shows error for URL without scheme while typing", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/")
+
+      html =
+        view
+        |> form("#shorten-form", %{shorten: %{url: "example.com/path"}})
+        |> render_change()
+
+      assert html =~ "input-error"
+      assert html =~ "validation-hint"
+      assert html =~ "http://" or html =~ "https://"
+    end
+
+    @doc """
+    Tests that entering an invalid scheme shows inline validation error.
+
+    This test verifies that non-http/https schemes are caught during typing.
+    Without this test, users could enter ftp:// and only see errors after submit.
+    """
+    test "shows error for invalid scheme while typing", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/")
+
+      html =
+        view
+        |> form("#shorten-form", %{shorten: %{url: "ftp://files.example.com"}})
+        |> render_change()
+
+      assert html =~ "input-error"
+      assert html =~ "validation-hint"
+    end
+
+    @doc """
+    Tests that clearing the input removes validation feedback.
+
+    This test ensures the UI resets to neutral state when input is emptied.
+    Without this test, stale error messages could persist after clearing.
+    """
+    test "clears validation state when input is emptied", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/")
+
+      view
+      |> form("#shorten-form", %{shorten: %{url: "invalid"}})
+      |> render_change()
+
+      html =
+        view
+        |> form("#shorten-form", %{shorten: %{url: ""}})
+        |> render_change()
+
+      refute html =~ "input-error"
+      refute html =~ "input-success"
+      refute html =~ "validation-hint"
+    end
+
+    @doc """
+    Tests that input has proper ARIA attributes for accessibility.
+
+    This test verifies that screen readers get proper feedback about errors.
+    Without this test, accessibility regressions could go unnoticed.
+    """
+    test "sets aria-invalid when there is a validation error", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/")
+
+      html =
+        view
+        |> form("#shorten-form", %{shorten: %{url: "not-a-url"}})
+        |> render_change()
+
+      assert html =~ "aria-invalid"
+      assert html =~ ~s(aria-describedby="validation-hint")
+    end
+
     @doc """
     Tests that the validate event doesn't crash the LiveView.
 
