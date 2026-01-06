@@ -28,6 +28,8 @@ defmodule ShortyWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import ShortyWeb.ConnCase
+      
+      import PhoenixTest
     end
   end
 
