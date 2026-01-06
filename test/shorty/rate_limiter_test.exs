@@ -13,6 +13,8 @@ defmodule Shorty.RateLimiterTest do
   alias Shorty.RateLimiter
 
   setup do
+    Application.put_env(:shorty, :rate_limit_max_requests, 60)
+    Application.put_env(:shorty, :rate_limit_window_seconds, 60)
     RateLimiter.reset_all()
     :ok
   end
@@ -225,6 +227,112 @@ defmodule Shorty.RateLimiterTest do
       assert RateLimiter.check_rate(ip) == {:error, :rate_limited}
 
       Application.delete_env(:shorty, :rate_limit_max_requests)
+    end
+
+    @doc """
+    Tests that the window duration can be configured via application environment.
+
+    This allows operators to adjust the time window based on their specific needs.
+    A shorter window means faster recovery from rate limiting.
+    """
+    test "respects rate_limit_window_seconds config" do
+      ip = "window-config-test-#{System.unique_integer([:positive])}"
+
+      Application.put_env(:shorty, :rate_limit_max_requests, 2)
+      Application.put_env(:shorty, :rate_limit_window_seconds, 1)
+
+      assert RateLimiter.check_rate(ip) == :ok
+      assert RateLimiter.check_rate(ip) == :ok
+      assert RateLimiter.check_rate(ip) == {:error, :rate_limited}
+
+      Process.sleep(2100)
+
+      assert RateLimiter.check_rate(ip) == :ok
+    end
+  end
+
+  describe "window expiry" do
+    @doc """
+    Tests that rate limit entries expire after the configured window.
+
+    After the window expires, a previously rate-limited IP should be
+    allowed to make requests again. This ensures users aren't permanently
+    blocked after a brief spike in activity.
+    """
+    test "allows requests again after window expires" do
+      ip = "window-expiry-test-#{System.unique_integer([:positive])}"
+
+      Application.put_env(:shorty, :rate_limit_max_requests, 2)
+      Application.put_env(:shorty, :rate_limit_window_seconds, 1)
+
+      assert RateLimiter.check_rate(ip) == :ok
+      assert RateLimiter.check_rate(ip) == :ok
+      assert RateLimiter.check_rate(ip) == {:error, :rate_limited}
+
+      Process.sleep(2100)
+
+      assert RateLimiter.check_rate(ip) == :ok
+      assert RateLimiter.get_count(ip) == 1
+    end
+
+    @doc """
+    Tests that expired entries are reset, not incremented.
+
+    When a window expires, the counter should start fresh at 1,
+    not continue from the previous count. Without this test,
+    stale counter values could accumulate incorrectly.
+    """
+    test "resets counter after window expiry" do
+      ip = "counter-reset-test-#{System.unique_integer([:positive])}"
+
+      Application.put_env(:shorty, :rate_limit_window_seconds, 1)
+
+      RateLimiter.check_rate(ip)
+      RateLimiter.check_rate(ip)
+      RateLimiter.check_rate(ip)
+      assert RateLimiter.get_count(ip) == 3
+
+      Process.sleep(2100)
+
+      RateLimiter.check_rate(ip)
+      assert RateLimiter.get_count(ip) == 1
+    end
+  end
+
+  describe "cleanup mechanism" do
+    @doc """
+    Tests that the GenServer can handle the cleanup message without crashing.
+
+    The cleanup mechanism runs periodically to remove expired entries.
+    If it crashes, the entire rate limiter would go down. Without this test,
+    bugs in the cleanup logic could cause service disruption.
+    """
+    test "handles cleanup message without error" do
+      send(RateLimiter, :cleanup)
+
+      Process.sleep(50)
+
+      assert Process.alive?(Process.whereis(RateLimiter))
+    end
+
+    @doc """
+    Tests that cleanup doesn't affect unexpired entries.
+
+    Active rate limits should not be cleared by the cleanup process.
+    Without this test, legitimate rate limits could be bypassed by
+    triggering a cleanup.
+    """
+    test "cleanup preserves unexpired entries" do
+      ip = "192.168.1.30"
+
+      RateLimiter.check_rate(ip)
+      RateLimiter.check_rate(ip)
+      assert RateLimiter.get_count(ip) == 2
+
+      send(RateLimiter, :cleanup)
+      Process.sleep(50)
+
+      assert RateLimiter.get_count(ip) == 2
     end
   end
 end

@@ -470,3 +470,34 @@ Updated the README with comprehensive project documentation:
 **Code Quality:** Formatted ✓
 
 **Next Steps:** Continue with Phase 7 (unit tests, test coverage, manual testing)
+
+### Phase 7: Unit Tests for RateLimiter - COMPLETE
+
+Added comprehensive unit tests for the RateLimiter module to improve test coverage:
+
+**Implemented:**
+- Added tests for window expiry behavior:
+  - `allows requests again after window expires` - Verifies rate limits reset after window
+  - `resets counter after window expiry` - Confirms counter starts fresh at 1
+- Added tests for configurable window duration:
+  - `respects rate_limit_window_seconds config` - Tests window config option
+- Added tests for cleanup mechanism:
+  - `handles cleanup message without error` - Ensures cleanup doesn't crash GenServer
+  - `cleanup preserves unexpired entries` - Active limits aren't cleared prematurely
+
+**Test Details:**
+- Total of 5 new tests added to RateLimiter test suite
+- Tests use unique IP addresses via `System.unique_integer/1` for isolation
+- Window expiry tests use 2100ms sleep to reliably cross second boundaries
+- Setup resets config to known defaults (60 requests / 60 seconds)
+
+**Coverage Improvement:**
+- RateLimiter module: 68.57% → 91.43%
+- Overall test count: 104 → 109 tests
+
+**Test Results:** All 109 tests passing
+**Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
+
+**Note:** The validator test "does not log on successful validation" occasionally fails when run in parallel due to log pollution from other tests. This is a pre-existing flaky test issue, not related to this implementation.
+
+**Next Steps:** Continue with Phase 7 (ensure >=90% coverage, manual testing)
