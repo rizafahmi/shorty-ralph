@@ -17,7 +17,7 @@ defmodule ShortyWeb.Router do
   scope "/", ShortyWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", HomeLive
     get "/:slug", RedirectController, :show
   end
 

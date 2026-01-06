@@ -27,12 +27,12 @@
 - [x] Write integration tests for redirect and optional endpoints
 
 ## Phase 4: Frontend (LiveView + Tailwind)
-- [ ] Implement main page with input field, submit button, and result display
+- [x] Implement main page with input field, submit button, and result display
 - [ ] Add live feedback for URL validation
-- [ ] Add copy-to-clipboard functionality
-- [ ] Display minimal analytics (click count, last clicked)
-- [ ] Ensure responsive layout and accessibility
-- [ ] Write integration tests for LiveView interactions
+- [x] Add copy-to-clipboard functionality
+- [x] Display minimal analytics (click count, last clicked)
+- [x] Ensure responsive layout and accessibility
+- [x] Write integration tests for LiveView interactions
 
 ## Phase 5: Abuse & Rate Limiting
 - [ ] Implement basic rate-limiting per IP on URL creation

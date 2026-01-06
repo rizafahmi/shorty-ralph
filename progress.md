@@ -172,3 +172,47 @@ Implemented the redirect controller (`ShortyWeb.RedirectController`):
 **Code Quality:** Credo ✓, Dialyzer ✓ (dev), Formatted ✓
 
 **Next Steps:** Implement Phase 4 (LiveView frontend with input, submit, result display)
+
+### Phase 4: Frontend (LiveView + Tailwind) - PARTIAL
+
+Implemented the main LiveView page (`ShortyWeb.HomeLive`):
+
+**Implemented:**
+- Created `ShortyWeb.HomeLive` LiveView module:
+  - Input field for long URL with placeholder text
+  - Submit button with loading state indicator
+  - Form handling via `phx-submit` and `phx-change` events
+  - Success state showing the generated short URL
+  - Error state with human-readable validation messages
+  - Copy-to-clipboard button using JavaScript hook
+  - Analytics display (click count, last clicked timestamp)
+  - Responsive layout with Tailwind CSS
+  - ARIA labels for accessibility
+
+- Updated router to serve HomeLive at `/` instead of PageController
+- Added Clipboard JavaScript hook in `assets/js/app.js`
+- Form state management: idle → loading → success/error
+
+**Design Decisions:**
+- Uses `send(self(), ...)` pattern for async URL validation to avoid blocking the LiveView
+- Shows loading state during URL validation (which includes DNS and HTTP checks)
+- Analytics are fetched immediately after URL creation to show initial counts
+- Uses `to_form/2` for proper Phoenix 1.8 form handling
+
+**Integration test suite (8 tests):**
+- Page renders with correct UI elements
+- No result/error containers initially
+- Accessibility attributes present
+- Form validation event handling
+- Error display for invalid URL syntax
+- Error display for missing scheme
+- Error display for non-http schemes
+- State transitions during submission
+
+**Test Results:** All 75 tests passing
+**Code Quality:** Credo ✓, Dialyzer ✓, Formatted ✓
+
+**Remaining Phase 4 Items:**
+- [ ] Add live feedback for URL validation (real-time validation as user types)
+
+**Next Steps:** Add live validation feedback or proceed to Phase 5 (Rate Limiting)
