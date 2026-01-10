@@ -8,8 +8,8 @@ defmodule Shorty.Analytic do
   @type t :: %__MODULE__{
           url_id: integer() | nil,
           click_count: integer() | nil,
-          last_clicked_at: DateTime.t() | nil,
-          url: Shorty.Url.t() | nil
+          last_clicked_at: NaiveDateTime.t() | nil,
+          url: Shorty.Url.t() | Ecto.Association.NotLoaded.t() | nil
         }
 
   @primary_key false

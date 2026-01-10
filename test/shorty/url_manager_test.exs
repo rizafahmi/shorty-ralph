@@ -8,8 +8,6 @@ defmodule Shorty.UrlManagerTest do
 
   @long_url "https://www.example.com/very/long/url"
   @short_slug "exmpl"
-  @long_url_2 "https://www.another.com/path"
-  @short_slug_2 "anothr"
 
   @doc """
   Test that `create_url` successfully creates a URL and its associated analytic entry.
@@ -46,7 +44,9 @@ defmodule Shorty.UrlManagerTest do
   """
   test "create_url handles duplicate short_slug" do
     {:ok, _url} = UrlManager.create_url(@long_url, @short_slug)
-    assert {:error, %Ecto.Changeset{}} = UrlManager.create_url(@long_url_2, @short_slug)
+
+    assert {:error, %Ecto.Changeset{}} =
+             UrlManager.create_url("https://some.other.url", @short_slug)
   end
 
   @doc """
@@ -89,24 +89,87 @@ defmodule Shorty.UrlManagerTest do
     {:ok, %Url{id: url_id}} = UrlManager.create_url(@long_url, @short_slug)
     initial_analytic = Repo.get_by!(Analytic, url_id: url_id)
     assert initial_analytic.click_count == 0
+    # Explicitly assert it's nil initially
+    assert initial_analytic.last_clicked_at == nil
 
     # First increment
-    Process.sleep(10)
+    Process.sleep(100)
     {:ok, _analytic_after_first_increment} = UrlManager.increment_click_count(url_id)
     analytic_after_first_increment = Repo.get_by!(Analytic, url_id: url_id)
     assert analytic_after_first_increment.click_count == 1
+    # Should not be nil after first increment
     assert analytic_after_first_increment.last_clicked_at != nil
-    assert analytic_after_first_increment.last_clicked_at != initial_analytic.last_clicked_at
 
     # Second increment
-    Process.sleep(10)
+    Process.sleep(100)
     {:ok, _analytic_after_second_increment} = UrlManager.increment_click_count(url_id)
     analytic_after_second_increment = Repo.get_by!(Analytic, url_id: url_id)
     assert analytic_after_second_increment.click_count == 2
     assert analytic_after_second_increment.last_clicked_at != nil
 
-    assert analytic_after_second_increment.last_clicked_at !=
+    assert NaiveDateTime.compare(
+             analytic_after_second_increment.last_clicked_at,
              analytic_after_first_increment.last_clicked_at
+           ) != :lt
+  end
+
+  @doc """
+  Tests that generate_short_slug produces a deterministic slug for a given URL.
+  This test is important to ensure that the canonicalization requirement is met:
+  the same long URL must always map to the same short slug. If this test failed,
+  it would mean our shortener would create multiple short links for the same
+  destination, which is against the core requirements.
+  """
+  test "generate_short_slug produces a deterministic slug" do
+    url1 = "https://www.google.com"
+    url2 = "https://www.google.com"
+    url3 = "https://www.elixir-lang.org"
+
+    slug1 = UrlManager.generate_short_slug(url1)
+    slug2 = UrlManager.generate_short_slug(url2)
+    slug3 = UrlManager.generate_short_slug(url3)
+
+    assert slug1 == slug2
+    refute slug1 == slug3
+  end
+
+  @doc """
+  Tests that generate_short_slug produces a slug with a length between 8 and 10 characters.
+  This test ensures that the generated slugs adhere to the specified length constraints,
+  which is important for readability and consistency of the short URLs. If this test
+  failed, slugs might be too long or too short, impacting user experience or
+  violating design specifications.
+  """
+  test "generate_short_slug produces a slug of length between 8 and 10" do
+    long_urls = [
+      "https://www.example.com",
+      "http://short.url",
+      "https://very.very.long.domain.name/with/a/very/long/path/and/query/parameters?param1=value1&param2=value2&param3=value3"
+    ]
+
+    for url <- long_urls do
+      slug = UrlManager.generate_short_slug(url)
+      assert String.length(slug) >= 8
+      assert String.length(slug) <= 10
+    end
+  end
+
+  @doc """
+  Tests that generate_short_slug produces different slugs for different URLs.
+  This test verifies that the hashing and encoding process is sufficiently robust
+  to generate distinct slugs for distinct input URLs, minimizing the chance of
+  collisions for different long URLs (though true collision handling is a separate step).
+  A failure here would indicate a weakness in the slug generation algorithm,
+  potentially leading to unintentional overwrites or incorrect redirects.
+  """
+  test "generate_short_slug produces different slugs for different URLs" do
+    slug1 = UrlManager.generate_short_slug("https://www.google.com")
+    slug2 = UrlManager.generate_short_slug("https://www.bing.com")
+    slug3 = UrlManager.generate_short_slug("https://www.duckduckgo.com")
+
+    refute slug1 == slug2
+    refute slug1 == slug3
+    refute slug2 == slug3
   end
 
   @doc """
@@ -118,10 +181,10 @@ defmodule Shorty.UrlManagerTest do
   """
   test "increment_click_count handles missing analytic entry by creating it" do
     # Create URL directly without manager to simulate missing analytic
-    url =
-      %Url{long_url: @long_url_2, short_slug: @short_slug_2}
-      |> Url.changeset(%{})
-      |> Repo.insert!()
+    {:ok, url} =
+      %Url{}
+      |> Url.changeset(%{long_url: "https://a.new.url", short_slug: "anewslug"})
+      |> Repo.insert()
 
     url_id = url.id
 

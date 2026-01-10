@@ -9,8 +9,8 @@ defmodule Shorty.Url do
           id: integer() | nil,
           long_url: String.t() | nil,
           short_slug: String.t() | nil,
-          analytic: Shorty.Analytic.t() | nil,
-          inserted_at: DateTime.t() | nil
+          analytic: Shorty.Analytic.t() | Ecto.Association.NotLoaded.t() | nil,
+          inserted_at: NaiveDateTime.t() | nil
         }
 
   schema "urls" do
