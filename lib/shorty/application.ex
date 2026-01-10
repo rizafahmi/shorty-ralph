@@ -15,6 +15,7 @@ defmodule Shorty.Application do
       # Start a worker by calling: Shorty.Worker.start_link(arg)
       # {Shorty.Worker, arg},
       # Start to serve requests, typically the last entry
+      {Finch, name: Shorty.Finch},
       ShortyWeb.Endpoint
     ]
 

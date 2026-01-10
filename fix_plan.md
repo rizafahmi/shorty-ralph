@@ -4,19 +4,19 @@
 - [x] Implement `urls` table schema with unique constraints
 - [x] Implement `analytics` table schema
 - [x] Add database migration scripts (Ecto migrations)
-- [ ] Write unit tests for DB operations (insert, fetch, update analytics)
-- [ ] Implement indexing on `short_slug` for fast redirect lookups
-- [ ] Verify WAL mode and single-node setup
+- [x] Write unit tests for DB operations (insert, fetch, update analytics)
+- [x] Implement indexing on `short_slug` for fast redirect lookups
+- [x] Verify WAL mode and single-node setup
 
 ## Phase 2: URL Logic
-- [ ] Implement URL validation module:
+- [x] Implement URL validation module:
       - Syntax check
       - DNS resolution
       - HTTP response verification
 - [ ] Implement deterministic slug generation (hash + base62 encoding)
 - [ ] Handle collisions deterministically
 - [ ] Implement canonicalization: same long URL → same short slug
-- [ ] Write unit tests for validation and slug generation
+- [x] Write unit tests for validation and slug generation
 
 ## Phase 3: Redirect Handling & Minimal Routes
 - [ ] Implement `GET /:short_slug` route to redirect to long URL

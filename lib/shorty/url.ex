@@ -25,7 +25,7 @@ defmodule Shorty.Url do
   Builds a changeset for a URL.
   """
   @spec changeset(t(), map()) :: Ecto.Changeset.t()
-  def changeset(url, attrs) do
+  def changeset(%Shorty.Url{} = url, attrs) do
     url
     |> cast(attrs, [:long_url, :short_slug])
     |> validate_required([:long_url, :short_slug])
