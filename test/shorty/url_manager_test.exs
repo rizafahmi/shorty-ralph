@@ -7,46 +7,67 @@ defmodule Shorty.UrlManagerTest do
   alias Shorty.Repo
 
   @long_url "https://www.example.com/very/long/url"
-  @short_slug "exmpl"
+  @another_long_url "https://www.example.com/another/very/long/url"
 
   @doc """
-  Test that `create_url` successfully creates a URL and its associated analytic entry.
+  Test that `find_or_create_url` successfully creates a URL and its associated analytic entry for a new URL.
   This test is important to ensure the foundational functionality of URL creation and
   its corresponding analytics tracking is working correctly from the start.
   If this test didn't exist, we might introduce bugs where URLs are created but analytics
   are not, or vice versa, leading to data inconsistencies.
   """
-  test "create_url successfully creates a URL and an associated analytic entry" do
-    assert {:ok, %Url{id: url_id, long_url: @long_url, short_slug: @short_slug}} =
-             UrlManager.create_url(@long_url, @short_slug)
+  test "find_or_create_url successfully creates a URL and an associated analytic entry for a new URL" do
+    assert {:ok, %Url{id: url_id, long_url: @long_url, analytic: %Analytic{}}} =
+             UrlManager.find_or_create_url(@long_url)
 
-    assert %Url{id: ^url_id} = Repo.get_by!(Url, short_slug: @short_slug)
+    refute url_id == nil
     assert %Analytic{url_id: ^url_id, click_count: 0} = Repo.get_by!(Analytic, url_id: url_id)
   end
 
   @doc """
-  Test that `create_url` handles duplicate `long_url` gracefully.
+  Test that `find_or_create_url` returns the same short URL for the same long URL when called multiple times.
   This test ensures the system enforces the canonicalization requirement, meaning the
   same long URL always results in the same short URL, and prevents duplicate entries
   in the database for the same long URL. Without this, we could have multiple short
   links pointing to the same long URL, violating a core project requirement.
   """
-  test "create_url handles duplicate long_url" do
-    {:ok, _url} = UrlManager.create_url(@long_url, @short_slug)
-    assert {:error, %Ecto.Changeset{}} = UrlManager.create_url(@long_url, "new_slug")
+  test "find_or_create_url implements canonicalization for duplicate long_url" do
+    {:ok, first_call_result} = UrlManager.find_or_create_url(@long_url)
+    {:ok, second_call_result} = UrlManager.find_or_create_url(@long_url)
+
+    assert first_call_result.id == second_call_result.id
+    assert first_call_result.short_slug == second_call_result.short_slug
+
+    urls = Repo.all(from u in Url, where: u.long_url == @long_url)
+    assert length(urls) == 1
   end
 
   @doc """
-  Test that `create_url` handles duplicate `short_slug` gracefully.
-  This test is crucial for ensuring the uniqueness of short slugs, which is fundamental
-  for correct redirection. If this test didn't exist, multiple long URLs could
-  potentially be assigned the same short slug, leading to unpredictable redirect behavior.
+  Test that `find_or_create_url` handles slug collisions by generating a new slug.
+  This test is crucial for ensuring the uniqueness of short slugs even when two different
+  long URLs produce the same initial hash. It verifies our collision resolution strategy.
+  If this failed, a new URL creation could fail or overwrite an existing one,
+  leading to incorrect redirects.
   """
-  test "create_url handles duplicate short_slug" do
-    {:ok, _url} = UrlManager.create_url(@long_url, @short_slug)
+  test "find_or_create_url handles slug collisions by generating a new slug" do
+    # Manually generate a slug that we know will collide.
+    colliding_slug = UrlManager.generate_short_slug(@long_url)
 
-    assert {:error, %Ecto.Changeset{}} =
-             UrlManager.create_url("https://some.other.url", @short_slug)
+    # Manually insert a record with a *different* long_url but the *same* slug.
+    # This simulates a hash collision.
+    {:ok, _colliding_url} =
+      Repo.insert(%Url{
+        long_url: @another_long_url,
+        short_slug: colliding_slug
+      })
+
+    # Now, when we try to create a URL for the original long_url, it should detect
+    # the slug collision and generate a *new* slug.
+    {:ok, result_url} = UrlManager.find_or_create_url(@long_url)
+
+    # The new slug should be different from the one that collided.
+    refute result_url.short_slug == colliding_slug
+    assert result_url.long_url == @long_url
   end
 
   @doc """
@@ -55,17 +76,17 @@ defmodule Shorty.UrlManagerTest do
   redirection process and displaying analytics. A failure here would mean short URLs
   cannot be resolved, breaking the core functionality of the shortener.
   """
-  test "get_url_by_short_slug successfully fetches an existing URL and its analytic data" do
-    {:ok, %Url{id: url_id}} = UrlManager.create_url(@long_url, @short_slug)
+  test "get_url_by_short_slug successfully fetches an existing URL" do
+    {:ok, %Url{id: url_id, short_slug: short_slug}} = UrlManager.find_or_create_url(@long_url)
 
     assert {:ok,
             %Url{
               id: ^url_id,
               long_url: @long_url,
-              short_slug: @short_slug,
+              short_slug: ^short_slug,
               analytic: %Analytic{click_count: 0}
             }} =
-             UrlManager.get_url_by_short_slug(@short_slug)
+             UrlManager.get_url_by_short_slug(short_slug)
   end
 
   @doc """
@@ -86,10 +107,9 @@ defmodule Shorty.UrlManagerTest do
   Accurate analytics are a core requirement, and a failure here would lead to unreliable data.
   """
   test "increment_click_count successfully increments the click_count and updates last_clicked_at" do
-    {:ok, %Url{id: url_id}} = UrlManager.create_url(@long_url, @short_slug)
+    {:ok, %Url{id: url_id}} = UrlManager.find_or_create_url(@long_url)
     initial_analytic = Repo.get_by!(Analytic, url_id: url_id)
     assert initial_analytic.click_count == 0
-    # Explicitly assert it's nil initially
     assert initial_analytic.last_clicked_at == nil
 
     # First increment
@@ -97,7 +117,6 @@ defmodule Shorty.UrlManagerTest do
     {:ok, _analytic_after_first_increment} = UrlManager.increment_click_count(url_id)
     analytic_after_first_increment = Repo.get_by!(Analytic, url_id: url_id)
     assert analytic_after_first_increment.click_count == 1
-    # Should not be nil after first increment
     assert analytic_after_first_increment.last_clicked_at != nil
 
     # Second increment
@@ -114,7 +133,7 @@ defmodule Shorty.UrlManagerTest do
   end
 
   @doc """
-  Tests that generate_short_slug produces a deterministic slug for a given URL.
+  Tests that generate_short_slug produces a deterministic slug for a given URL without salt.
   This test is important to ensure that the canonicalization requirement is met:
   the same long URL must always map to the same short slug. If this test failed,
   it would mean our shortener would create multiple short links for the same
@@ -131,6 +150,26 @@ defmodule Shorty.UrlManagerTest do
 
     assert slug1 == slug2
     refute slug1 == slug3
+  end
+
+  @doc """
+  Tests that generate_short_slug with a salt produces a different slug.
+  This is critical for our collision resolution strategy. When a slug collision
+  is detected, we rely on re-generating the slug with a salt to produce a new,
+  unique slug. If this failed, we would be unable to resolve collisions.
+  """
+  test "generate_short_slug with salt produces a different slug" do
+    url = "https://www.google.com"
+    slug1 = UrlManager.generate_short_slug(url, salt: 0)
+    slug2 = UrlManager.generate_short_slug(url, salt: 1)
+    slug3 = UrlManager.generate_short_slug(url, salt: 2)
+    # Should be same as salt: 0
+    slug4 = UrlManager.generate_short_slug(url)
+
+    assert slug1 == slug4
+    refute slug1 == slug2
+    refute slug1 == slug3
+    refute slug2 == slug3
   end
 
   @doc """
@@ -174,7 +213,7 @@ defmodule Shorty.UrlManagerTest do
 
   @doc """
   Test that `increment_click_count` handles the case where an analytic entry might not exist.
-  While `create_url` is designed to always create an analytic entry, this test acts as a
+  While `find_or_create_url` is designed to always create an analytic entry, this test acts as a
   defensive measure to ensure robustness in unexpected scenarios or during future refactoring.
   If an analytic entry is missing for some reason, the system should still be able to create
   and increment it without crashing.

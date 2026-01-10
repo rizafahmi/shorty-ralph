@@ -14,8 +14,8 @@
       - DNS resolution
       - HTTP response verification
 - [x] Implement deterministic slug generation (hash + base62 encoding)
-- [ ] Handle collisions deterministically
-- [ ] Implement canonicalization: same long URL → same short slug
+- [x] Handle collisions deterministically
+- [x] Implement canonicalization: same long URL → same short slug
 - [x] Write unit tests for validation and slug generation
 
 ## Phase 3: Redirect Handling & Minimal Routes
